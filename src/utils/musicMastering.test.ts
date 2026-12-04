@@ -41,7 +41,7 @@ test('scene volume curve grows monotonically from opening to finale with clearly
 });
 
 test('pre-leveling compressor, makeup gain, and safety limiter stay within safe Web Audio bounds', () => {
-  assert.ok(MOBILE_WARM_MASTERING.mp3MakeupGain >= 1.2 && MOBILE_WARM_MASTERING.mp3MakeupGain <= 1.8);
+  assert.ok(MOBILE_WARM_MASTERING.mp3MakeupGain >= 2.5 && MOBILE_WARM_MASTERING.mp3MakeupGain <= 4.5);
   assert.ok(MOBILE_WARM_MASTERING.midPresenceHz >= 600 && MOBILE_WARM_MASTERING.midPresenceHz <= 1200);
 
   const { threshold, knee, ratio, attack, release } = MOBILE_WARM_MASTERING.compressor;
@@ -57,8 +57,8 @@ test('pre-leveling compressor, makeup gain, and safety limiter stay within safe 
 });
 
 test('clampGain bounds invalid and extreme gain values safely', () => {
-  assert.equal(clampGain(2.5), 1.5);
+  assert.equal(clampGain(4.5), 3.0);
   assert.equal(clampGain(-0.2), 0.0001);
   assert.equal(clampGain(Number.NaN), 0.0001);
-  assert.equal(clampGain(1.08), 1.08);
+  assert.equal(clampGain(1.95), 1.95);
 });
