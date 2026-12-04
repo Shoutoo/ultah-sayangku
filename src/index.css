@@ -20,6 +20,14 @@
     background-color: #FAF4EE;
     color: #332320;
     overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
   }
 
   h1,

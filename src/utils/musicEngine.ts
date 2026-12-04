@@ -6,8 +6,10 @@
  * - Supports instant override with a custom .mp3 file uploaded by the creator.
  */
 
-const TARGET_VOLUME = 0.56;
-const FADE_IN_SECONDS = 2.6;
+import { MOBILE_WARM_MASTERING, clampGain } from './musicMastering';
+
+const TARGET_VOLUME = clampGain(MOBILE_WARM_MASTERING.targetVolume);
+const FADE_IN_SECONDS = MOBILE_WARM_MASTERING.fadeInSeconds;
 
 interface ChordBar {
   bass: number;
@@ -150,35 +152,63 @@ class MusicEngine {
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
 
-        // Master analog warmth filter (gentle roll-off above 1500Hz + subtle warm low-mid boost)
+        // Master analog warmth & mobile-speaker clarity chain
         const lowShelf = this.ctx.createBiquadFilter();
         lowShelf.type = 'lowshelf';
-        lowShelf.frequency.setValueAtTime(240, this.ctx.currentTime);
-        lowShelf.gain.setValueAtTime(3.2, this.ctx.currentTime);
+        lowShelf.frequency.setValueAtTime(MOBILE_WARM_MASTERING.lowMidShelfHz, this.ctx.currentTime);
+        lowShelf.gain.setValueAtTime(MOBILE_WARM_MASTERING.lowMidShelfDb, this.ctx.currentTime);
+
+        // Gentle cozy mid-range lift so felt piano & nylon notes translate clearly on iPhone speakers at 30%-50%
+        const midPresence = this.ctx.createBiquadFilter();
+        midPresence.type = 'peaking';
+        midPresence.frequency.setValueAtTime(MOBILE_WARM_MASTERING.midPresenceHz, this.ctx.currentTime);
+        midPresence.Q.setValueAtTime(MOBILE_WARM_MASTERING.midPresenceQ, this.ctx.currentTime);
+        midPresence.gain.setValueAtTime(MOBILE_WARM_MASTERING.midPresenceDb, this.ctx.currentTime);
 
         this.warmBus = this.ctx.createBiquadFilter();
         this.warmBus.type = 'lowpass';
-        this.warmBus.frequency.setValueAtTime(1450, this.ctx.currentTime);
-        this.warmBus.Q.setValueAtTime(0.6, this.ctx.currentTime);
+        this.warmBus.frequency.setValueAtTime(MOBILE_WARM_MASTERING.masterLowpassHz, this.ctx.currentTime);
+        this.warmBus.Q.setValueAtTime(MOBILE_WARM_MASTERING.masterLowpassQ, this.ctx.currentTime);
 
         // Warm room reverb send
         const convolver = this.ctx.createConvolver();
         convolver.buffer = createWarmRoomImpulse(this.ctx, 2.5, 2.8);
         this.reverbSend = this.ctx.createGain();
-        this.reverbSend.gain.setValueAtTime(0.42, this.ctx.currentTime);
+        this.reverbSend.gain.setValueAtTime(MOBILE_WARM_MASTERING.reverbSendGain, this.ctx.currentTime);
+
+        // Soft mastering compressor/limiter to lift perceived loudness while preventing any chord clipping
+        const compressor = this.ctx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(MOBILE_WARM_MASTERING.compressor.threshold, this.ctx.currentTime);
+        compressor.knee.setValueAtTime(MOBILE_WARM_MASTERING.compressor.knee, this.ctx.currentTime);
+        compressor.ratio.setValueAtTime(MOBILE_WARM_MASTERING.compressor.ratio, this.ctx.currentTime);
+        compressor.attack.setValueAtTime(MOBILE_WARM_MASTERING.compressor.attack, this.ctx.currentTime);
+        compressor.release.setValueAtTime(MOBILE_WARM_MASTERING.compressor.release, this.ctx.currentTime);
 
         this.warmBus.connect(lowShelf);
-        lowShelf.connect(this.masterGain);
+        lowShelf.connect(midPresence);
+        midPresence.connect(compressor);
 
         this.warmBus.connect(this.reverbSend);
         this.reverbSend.connect(convolver);
-        convolver.connect(this.masterGain);
+        convolver.connect(compressor);
 
+        compressor.connect(this.masterGain);
         this.masterGain.connect(this.ctx.destination);
       }
 
       if (this.ctx.state === 'suspended') {
         await this.ctx.resume();
+      }
+
+      // iOS Safari unlock: play a silent 1-sample buffer inside user gesture
+      try {
+        const silentBuf = this.ctx.createBuffer(1, 1, 22050);
+        const silentSrc = this.ctx.createBufferSource();
+        silentSrc.buffer = silentBuf;
+        silentSrc.connect(this.ctx.destination);
+        silentSrc.start(0);
+      } catch {
+        // Safe to ignore if already unlocked
       }
 
       const now = this.ctx.currentTime;
@@ -299,12 +329,14 @@ class MusicEngine {
     const barIdx = Math.floor(step / 8) % PROGRESSION.length;
     const bar = PROGRESSION[barIdx];
 
+    const { voices } = MOBILE_WARM_MASTERING;
+
     // Deep warm bass + rolled velvety Rhodes chord on downbeat of each bar
     if (step % 8 === 0) {
-      this.playWarmBass(bar.bass, now, 4.3, 0.2);
+      this.playWarmBass(bar.bass, now, 4.3, voices.bassPeak);
       bar.pad.forEach((freq, idx) => {
         // Gentle strum/roll like warm hands on a Rhodes keyboard
-        this.playVelvetRhodes(freq, now + idx * 0.085, 4.2, 0.068);
+        this.playVelvetRhodes(freq, now + idx * 0.085, 4.2, voices.rhodesPeak);
       });
     }
 
@@ -312,39 +344,50 @@ class MusicEngine {
     if (step % 2 === 1) {
       const arpNote = bar.arp[Math.floor(step / 2) % bar.arp.length];
       const humanOffset = (Math.random() - 0.5) * 0.022;
-      this.playWarmNylonPluck(arpNote, Math.max(now, now + humanOffset), 2.1, 0.062);
+      this.playWarmNylonPluck(arpNote, Math.max(now, now + humanOffset), 2.1, voices.nylonPeak);
     }
 
     // Intimate felt-piano melody in warm mid register
     const melodyFreq = MELODY_STEPS[step];
     if (melodyFreq) {
       const humanOffset = (Math.random() - 0.5) * 0.018;
-      this.playFeltPianoNote(melodyFreq, Math.max(now, now + humanOffset), 2.4, 0.115);
+      this.playFeltPianoNote(melodyFreq, Math.max(now, now + humanOffset), 2.4, voices.feltPianoPeak);
     }
   }
 
   private playWarmBass(freq: number, startTime: number, duration: number, peak: number) {
     if (!this.ctx || !this.warmBus) return;
     const osc = this.ctx.createOscillator();
+    const harmonic = this.ctx.createOscillator();
+    const harmonicGain = this.ctx.createGain();
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
 
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, startTime);
 
+    // Subtle octave-up warm overtone so bass remains clearly felt on iPhone speakers
+    harmonic.type = 'sine';
+    harmonic.frequency.setValueAtTime(freq * 2, startTime);
+    harmonicGain.gain.setValueAtTime(MOBILE_WARM_MASTERING.voices.bassHarmonicRatio, startTime);
+
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(220, startTime);
+    filter.frequency.setValueAtTime(MOBILE_WARM_MASTERING.voices.bassLowpassHz, startTime);
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peak, startTime + 0.18);
+    gain.gain.linearRampToValueAtTime(peak, startTime + 0.16);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     osc.connect(filter);
+    harmonic.connect(harmonicGain);
+    harmonicGain.connect(filter);
     filter.connect(gain);
     gain.connect(this.warmBus);
 
     osc.start(startTime);
+    harmonic.start(startTime);
     osc.stop(startTime + duration + 0.08);
+    harmonic.stop(startTime + duration + 0.08);
   }
 
   private playVelvetRhodes(freq: number, startTime: number, duration: number, peak: number) {
@@ -364,10 +407,10 @@ class MusicEngine {
     oscB.detune.setValueAtTime(3.5, startTime);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(580, startTime);
+    filter.frequency.setValueAtTime(MOBILE_WARM_MASTERING.voices.rhodesLowpassHz, startTime);
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peak, startTime + 0.32);
+    gain.gain.linearRampToValueAtTime(peak, startTime + 0.28);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     oscA.connect(filter);
@@ -390,13 +433,16 @@ class MusicEngine {
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, startTime);
 
-    // Nylon string envelope: soft attack, mellow filter decay
+    // Nylon string envelope: clear cozy attack, mellow warm filter decay
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(860, startTime);
-    filter.frequency.exponentialRampToValueAtTime(320, startTime + duration * 0.7);
+    filter.frequency.setValueAtTime(MOBILE_WARM_MASTERING.voices.nylonStartHz, startTime);
+    filter.frequency.exponentialRampToValueAtTime(
+      MOBILE_WARM_MASTERING.voices.nylonEndHz,
+      startTime + duration * 0.72
+    );
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peak, startTime + 0.035);
+    gain.gain.linearRampToValueAtTime(peak, startTime + 0.03);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     osc.connect(filter);
@@ -414,7 +460,7 @@ class MusicEngine {
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
 
-    fundamental.type = 'sine';
+    fundamental.type = 'triangle';
     fundamental.frequency.setValueAtTime(freq, startTime);
 
     // Soft octave-below body resonance (classic felt piano warmth!)
@@ -422,14 +468,17 @@ class MusicEngine {
     warmSub.frequency.setValueAtTime(freq * 0.5, startTime);
 
     const subGain = this.ctx.createGain();
-    subGain.gain.setValueAtTime(0.24, startTime);
+    subGain.gain.setValueAtTime(MOBILE_WARM_MASTERING.voices.feltPianoSubGain, startTime);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(920, startTime);
-    filter.frequency.exponentialRampToValueAtTime(420, startTime + duration * 0.8);
+    filter.frequency.setValueAtTime(MOBILE_WARM_MASTERING.voices.feltPianoStartHz, startTime);
+    filter.frequency.exponentialRampToValueAtTime(
+      MOBILE_WARM_MASTERING.voices.feltPianoEndHz,
+      startTime + duration * 0.8
+    );
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(peak, startTime + 0.055);
+    gain.gain.linearRampToValueAtTime(peak, startTime + 0.045);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     fundamental.connect(filter);

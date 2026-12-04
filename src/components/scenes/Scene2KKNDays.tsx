@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { PhotoMemory } from '../../types/story';
@@ -17,6 +17,7 @@ export function Scene2KKNDays({ title, text, photos, onNext }: Scene2KKNDaysProp
   const prefersReducedMotion = useReducedMotion();
   const [slideIndex, setSlideIndex] = useState(0);
   const [autoPaused, setAutoPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   const safePhotos = photos.length > 0 ? photos : [];
   const activePhoto = safePhotos[slideIndex] ?? safePhotos[0];
@@ -34,14 +35,32 @@ export function Scene2KKNDays({ title, text, photos, onNext }: Scene2KKNDaysProp
     setSlideIndex((prev) => wrapSlideIndex(prev, delta, safePhotos.length));
   };
 
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const diff = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(diff) > 38) {
+      handleStep(diff < 0 ? 1 : -1);
+    }
+  };
+
   return (
     <section
       aria-labelledby="scene-2-heading"
-      className="mx-auto grid w-full max-w-5xl grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-12 px-5 py-4 sm:py-8"
+      className="mx-auto grid w-full max-w-5xl grid-cols-1 lg:grid-cols-12 items-center gap-5 sm:gap-8 lg:gap-12 px-5 py-2 sm:py-8"
     >
-      {/* Polaroid Slideshow */}
+      {/* Polaroid Slideshow with iPhone thumb-swipe support */}
       <div className="lg:col-span-6 flex flex-col items-center">
-        <div className="relative w-full max-w-sm sm:max-w-md min-h-[340px] sm:min-h-[390px] flex items-center justify-center">
+        <div
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          className="relative w-full max-w-[268px] sm:max-w-md min-h-[280px] sm:min-h-[390px] flex items-center justify-center touch-pan-y"
+        >
           <AnimatePresence mode="wait">
             {activePhoto && (
               <motion.div
@@ -52,7 +71,7 @@ export function Scene2KKNDays({ title, text, photos, onNext }: Scene2KKNDaysProp
                 transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
                 className="w-full"
               >
-                <PolaroidCard photo={activePhoto} aspectClass="aspect-[4/4.2]" />
+                <PolaroidCard photo={activePhoto} aspectClass="aspect-[4/3.6] sm:aspect-[4/4.2]" />
               </motion.div>
             )}
           </AnimatePresence>
@@ -60,7 +79,7 @@ export function Scene2KKNDays({ title, text, photos, onNext }: Scene2KKNDaysProp
 
         {/* Accessible Slideshow Controls */}
         {safePhotos.length > 1 && (
-          <div className="mt-5 flex items-center justify-center gap-4">
+          <div className="mt-3 sm:mt-5 flex items-center justify-center gap-3.5">
             <button
               type="button"
               onClick={() => handleStep(-1)}
@@ -116,22 +135,22 @@ export function Scene2KKNDays({ title, text, photos, onNext }: Scene2KKNDaysProp
 
         <h1
           id="scene-2-heading"
-          className="mt-2.5 font-display text-2xl sm:text-3xl lg:text-4xl font-semibold leading-tight tracking-tight text-[#332320]"
+          className="mt-1.5 sm:mt-2.5 font-display text-[1.5rem] sm:text-3xl lg:text-4xl font-semibold leading-tight tracking-tight text-[#332320]"
         >
           {title}
         </h1>
 
-        <p className="mt-4 text-sm sm:text-base font-normal leading-relaxed text-[#57423D] max-w-lg">
+        <p className="mt-3 sm:mt-4 text-[14.5px] sm:text-base font-normal leading-relaxed text-[#57423D] max-w-lg">
           {text}
         </p>
 
         {activePhoto?.note && (
-          <p className="mt-3.5 font-display italic text-sm sm:text-base text-[#826961] max-w-md">
+          <p className="mt-2.5 sm:mt-3.5 font-display italic text-[13.5px] sm:text-base text-[#826961] max-w-md">
             “{activePhoto.note}”
           </p>
         )}
 
-        <div className="mt-8 w-full sm:w-auto">
+        <div className="mt-5 sm:mt-8 w-full sm:w-auto">
           <StoryButton label="Lanjut ya" onClick={onNext} />
         </div>
       </div>

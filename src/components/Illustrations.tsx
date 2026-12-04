@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from 'motion/react';
  */
 export function BirthdayCake20() {
   return (
-    <div className="relative mx-auto w-44 sm:w-48 select-none" aria-hidden="true">
+    <div className="relative mx-auto w-36 sm:w-48 select-none" aria-hidden="true">
       <svg aria-hidden="true" viewBox="0 0 220 180" className="w-full h-auto">
         <defs>
           <radialGradient id="warmCandleHalo" cx="50%" cy="55%" r="55%">
@@ -123,7 +123,7 @@ export function BloomingBouquet({ onBloomTap }: { onBloomTap?: () => void }) {
       type="button"
       onClick={onBloomTap}
       aria-label="Sentuh buket bunga virtual untuk mekar ulang dan menabur kelopak"
-      className="group relative mx-auto block w-72 sm:w-80 md:w-[340px] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#A6535F]/35 rounded-3xl transition-transform active:scale-[0.98]"
+      className="group relative mx-auto block w-56 sm:w-80 md:w-[340px] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#A6535F]/35 rounded-3xl transition-transform active:scale-[0.98]"
     >
       <svg viewBox="0 0 340 360" className="w-full h-auto drop-shadow-[0_20px_34px_rgba(51,35,32,0.14)]">
         <defs>

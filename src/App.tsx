@@ -79,7 +79,7 @@ export default function App() {
   return (
     <div
       data-scene={scene}
-      className="relative min-h-screen w-full flex flex-col text-[#332320] overflow-x-hidden"
+      className="relative min-h-[100dvh] w-full flex flex-col text-[#332320] overflow-x-hidden"
     >
       <AmbientBackdrop scene={scene} extraPetalBurst={extraPetalBurst} />
 
@@ -100,14 +100,17 @@ export default function App() {
         />
       </div>
 
-      {/* Floating top-right audio control */}
-      <header className="fixed top-3.5 right-3.5 sm:top-5 sm:right-5 z-40 flex items-center">
+      {/* Floating top-right audio control respecting iPhone 15 safe area */}
+      <header
+        className="fixed right-3.5 sm:right-5 z-40 flex items-center"
+        style={{ top: 'max(0.875rem, env(safe-area-inset-top))' }}
+      >
         <button
           type="button"
           onClick={() => void handleToggleMute()}
           aria-label={audioButtonLabel}
           aria-pressed={isMusicPlaying && !isMuted}
-          className="inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] px-3.5 rounded-full bg-[#FFFDF9]/90 backdrop-blur-md text-[#332320] border border-[#DFCFC3] shadow-xs hover:bg-[#FFFDF9] hover:border-[#9B4A56] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#A6535F]/35 transition-colors"
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] px-3.5 rounded-full bg-[#FFFDF9]/92 backdrop-blur-md text-[#332320] border border-[#DFCFC3] shadow-xs hover:bg-[#FFFDF9] hover:border-[#9B4A56] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#A6535F]/35 transition-colors"
         >
           {isMusicPlaying && !isMuted ? (
             <>
@@ -131,7 +134,10 @@ export default function App() {
       </header>
 
       {/* Main Story Stage */}
-      <main className="relative z-10 flex-1 flex flex-col justify-center pt-16 pb-10 sm:pt-20 sm:pb-14">
+      <main
+        className="relative z-10 flex-1 flex flex-col justify-center pb-6 sm:pt-20 sm:pb-14"
+        style={{ paddingTop: 'max(3.75rem, calc(env(safe-area-inset-top) + 2.75rem))' }}
+      >
         <AnimatePresence mode="wait">
           <motion.div
             key={scene}
@@ -204,7 +210,10 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      <footer className="relative z-10 pb-5 text-center text-xs font-medium text-[#8C726B]">
+      <footer
+        className="relative z-10 text-center text-xs font-medium text-[#8C726B]"
+        style={{ paddingBottom: 'max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem))' }}
+      >
         <span>
           {progress.stepNumber} / {progress.totalSteps}
         </span>

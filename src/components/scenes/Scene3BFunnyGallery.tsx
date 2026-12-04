@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { PhotoMemory } from '../../types/story';
@@ -20,6 +20,7 @@ export function Scene3BFunnyGallery({
   const prefersReducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [modalImgError, setModalImgError] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   const activePhoto = activeIndex !== null ? photos[activeIndex] ?? null : null;
   const activeSrc = activePhoto ? activePhoto.customImageUrl || activePhoto.imageUrl : undefined;
@@ -43,29 +44,43 @@ export function Scene3BFunnyGallery({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeIndex, photos.length]);
 
+  const handleModalTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleModalTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current === null || activeIndex === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const diff = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(diff) > 38) {
+      setActiveIndex(wrapSlideIndex(activeIndex, diff < 0 ? 1 : -1, photos.length));
+    }
+  };
+
   return (
     <section
       aria-labelledby="scene-3b-heading"
-      className="mx-auto w-full max-w-6xl px-4 sm:px-6 py-4 sm:py-6"
+      className="mx-auto w-full max-w-6xl px-3.5 sm:px-6 py-2 sm:py-6"
     >
-      <div className="text-center max-w-2xl mx-auto">
+      <div className="text-center max-w-2xl mx-auto px-1">
         <p className="text-xs font-medium tracking-wide text-[#9B4A56]">
           koleksi foto kita
         </p>
         <h1
           id="scene-3b-heading"
-          className="mt-2 font-display text-2xl sm:text-3xl lg:text-4xl font-semibold leading-tight tracking-tight text-[#332320]"
+          className="mt-1.5 font-display text-[1.55rem] sm:text-3xl lg:text-4xl font-semibold leading-tight tracking-tight text-[#332320]"
         >
           {title}
         </h1>
-        <p className="mt-2 text-sm sm:text-base font-normal text-[#6B534D]">
+        <p className="mt-1.5 text-sm sm:text-base font-normal text-[#6B534D]">
           klik aja fotonya kalo mau liat lebih jelas.
         </p>
       </div>
 
       {/* Warm Woven Linen Archival Photo Wall */}
-      <div className="relative mt-6 rounded-3xl border border-[#DBC6B8] warm-linen-board p-4 sm:p-7 shadow-[0_18px_40px_-20px_rgba(51,35,32,0.22)]">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5">
+      <div className="relative mt-5 rounded-2xl sm:rounded-3xl border border-[#DBC6B8] warm-linen-board p-3 sm:p-7 shadow-[0_18px_40px_-20px_rgba(51,35,32,0.22)]">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
           {photos.map((photo, idx) => (
             <motion.div
               key={photo.id}
@@ -86,11 +101,11 @@ export function Scene3BFunnyGallery({
       </div>
 
       {/* Next Scene Button */}
-      <div className="mt-8 flex justify-center">
+      <div className="mt-7 flex justify-center px-1">
         <StoryButton label="Ada yang mau aku bilang" onClick={onNext} />
       </div>
 
-      {/* Warm Editorial Lightbox Modal */}
+      {/* Warm Editorial Lightbox Modal with iPhone swipe & safe-area fit */}
       <AnimatePresence>
         {activePhoto && activeIndex !== null && (
           <motion.div
@@ -101,7 +116,11 @@ export function Scene3BFunnyGallery({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setActiveIndex(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#261916]/70 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#261916]/72 backdrop-blur-sm p-4"
+            style={{
+              paddingTop: 'max(1rem, env(safe-area-inset-top))',
+              paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
+            }}
           >
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.92, y: 14 }}
@@ -109,16 +128,24 @@ export function Scene3BFunnyGallery({
               exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.95, y: 8 }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-lg rounded-2xl bg-[#FFFDF9] border border-[#DFCFC3] p-4 sm:p-5 shadow-2xl"
+              onTouchStart={handleModalTouchStart}
+              onTouchEnd={handleModalTouchEnd}
+              className="relative w-full max-w-[358px] sm:max-w-lg max-h-[88dvh] overflow-y-auto rounded-2xl bg-[#FFFDF9] border border-[#DFCFC3] p-3.5 sm:p-5 shadow-2xl"
             >
-              <button
-                type="button"
-                onClick={() => setActiveIndex(null)}
-                aria-label="Tutup pratinjau foto"
-                className="absolute -top-3 -right-3 z-10 inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full bg-[#332320] text-[#FFFDF9] shadow-lg hover:bg-[#9B4A56] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C49363]"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              {/* Header row inside card so close button never clips on 393px iPhone 15 */}
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <p className="text-xs font-medium tracking-wide text-[#9B4A56]">
+                  {activePhoto.dateLabel} · {activeIndex + 1} / {photos.length}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex(null)}
+                  aria-label="Tutup pratinjau foto"
+                  className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-full bg-[#F4EAE1] text-[#332320] hover:bg-[#9B4A56] hover:text-[#FFFDF9] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C49363] transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#EFE3D8]">
                 {activeSrc && !modalImgError ? (
@@ -140,13 +167,10 @@ export function Scene3BFunnyGallery({
                 )}
               </div>
 
-              <div className="mt-4 text-center px-2">
-                <p className="text-xs font-medium tracking-wide text-[#9B4A56]">
-                  {activePhoto.dateLabel} · Foto {activeIndex + 1} dari {photos.length}
-                </p>
+              <div className="mt-3.5 text-center px-1.5">
                 <h2
                   id="lightbox-caption"
-                  className="mt-1 font-display text-xl font-semibold text-[#332320]"
+                  className="font-display text-lg sm:text-xl font-semibold text-[#332320]"
                 >
                   {activePhoto.caption}
                 </h2>
@@ -157,12 +181,12 @@ export function Scene3BFunnyGallery({
                 )}
               </div>
 
-              <div className="mt-5 flex items-center justify-between gap-3">
+              <div className="mt-4 flex items-center justify-between gap-2.5">
                 <button
                   type="button"
                   onClick={() => setActiveIndex(wrapSlideIndex(activeIndex, -1, photos.length))}
                   aria-label="Lihat foto sebelumnya"
-                  className="inline-flex items-center justify-center gap-1 min-h-[44px] px-4 rounded-xl bg-[#FAF4EE] text-sm font-medium text-[#332320] border border-[#DFCFC3] hover:bg-[#F1E4DA] cursor-pointer whitespace-nowrap"
+                  className="flex-1 inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl bg-[#FAF4EE] text-sm font-medium text-[#332320] border border-[#DFCFC3] hover:bg-[#F1E4DA] cursor-pointer whitespace-nowrap"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Sebelumnya</span>
@@ -171,7 +195,7 @@ export function Scene3BFunnyGallery({
                   type="button"
                   onClick={() => setActiveIndex(wrapSlideIndex(activeIndex, 1, photos.length))}
                   aria-label="Lihat foto berikutnya"
-                  className="inline-flex items-center justify-center gap-1 min-h-[44px] px-4 rounded-xl bg-[#FAF4EE] text-sm font-medium text-[#332320] border border-[#DFCFC3] hover:bg-[#F1E4DA] cursor-pointer whitespace-nowrap"
+                  className="flex-1 inline-flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-xl bg-[#FAF4EE] text-sm font-medium text-[#332320] border border-[#DFCFC3] hover:bg-[#F1E4DA] cursor-pointer whitespace-nowrap"
                 >
                   <span>Berikutnya</span>
                   <ChevronRight className="w-4 h-4" />
