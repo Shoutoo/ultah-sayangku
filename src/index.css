@@ -14,15 +14,19 @@
 }
 
 @layer base {
-  html,
+  html {
+    background-color: #FAF4EE;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: #FAF4EE;
     color: #332320;
-    overflow-x: hidden;
-    -webkit-text-size-adjust: 100%;
+    margin: 0;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
   }
 
   button,

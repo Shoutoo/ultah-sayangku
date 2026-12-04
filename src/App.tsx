@@ -32,21 +32,23 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    musicEngine.setScene(scene);
   }, [scene, prefersReducedMotion]);
 
   useEffect(() => {
+    musicEngine.preload();
     return () => {
       musicEngine.stopAll();
     };
   }, []);
 
   const handleStartJourney = async () => {
-    const started = await musicEngine.start();
+    setScene('1');
+    const started = await musicEngine.start('1');
     if (started) {
       setIsMusicPlaying(true);
       setIsMuted(false);
     }
-    setScene('1');
   };
 
   const handleAdvance = () => {
@@ -59,7 +61,7 @@ export default function App() {
 
   const handleToggleMute = async () => {
     if (!isMusicPlaying) {
-      const started = await musicEngine.start();
+      const started = await musicEngine.start(scene);
       if (started) {
         setIsMusicPlaying(true);
         setIsMuted(false);
@@ -79,7 +81,7 @@ export default function App() {
   return (
     <div
       data-scene={scene}
-      className="relative min-h-[100dvh] w-full flex flex-col text-[#332320] overflow-x-hidden"
+      className="relative min-h-[100dvh] w-full flex flex-col text-[#332320] overflow-x-clip"
     >
       <AmbientBackdrop scene={scene} extraPetalBurst={extraPetalBurst} />
 
