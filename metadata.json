@@ -1,0 +1,6 @@
+{
+  "name": "Perjalanan Kita Ketemu — Ulang Tahun ke-20",
+  "description": "Hadiah ulang tahun ke-20 interaktif dari pacar gondrongmu: kenangan KKN di Desa Sambirejo, galeri momen lucu, surat tulus, dan bunga virtual.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
