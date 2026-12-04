@@ -1,7 +1,7 @@
 import type { StoryContent } from '../types/story';
 
 export const DEFAULT_STORY: StoryContent = {
-  recipientName: 'sayangg',
+  recipientName: 'Anisa Alfiyah',
   openingTitle: 'Selamat ulang tahun dari pacar gondrongmu, sayang',
   openingPhotoUrl: '/assets/aistudio/WhatsApp_Image_2026-12-04_at_21.43.30__1__1932991a.jpeg',
   scene1Title: 'Semuanya berawal dari KKN di Desa Sambirejo',
@@ -97,8 +97,8 @@ export const DEFAULT_STORY: StoryContent = {
       id: 'tl-4',
       stage: '04',
       title: 'Akhirnya kita jadian',
-      detail: 'makasih ya udah mau jalanin ini sama-sama dari dulu sampe ulang tahun kamu yang ke-20 sekarang',
-      badgeText: 'sampai sekarang',
+      detail: 'tanggal 6 Oktober 2026 jadi awal kita resmi bareng, makasih ya udah mau jalanin ini sama-sama sampe ulang tahun kamu yang ke-20 sekarang',
+      badgeText: '6 Oktober 2026',
     },
   ],
   scene3BTitle: 'Sedikit koleksi momen lucu kita',
@@ -193,13 +193,13 @@ export const DEFAULT_STORY: StoryContent = {
     },
   ],
   letterParagraphs: [
-    'Selamat ulang tahun yang ke-20, sayangg 🤍',
+    'Selamat ulang tahun yang ke-20, Anisa Alfiyah 🤍',
     'pertama aku mau minta maaf ya, aku gak bisa dateng ke Solo hari ini. jujur aku tau pasti rasanya gak enak, aku sebenernya juga pengen banget ada disana liat kamu tiup lilin langsung. tapi aku pengen kamu tau, walaupun aku gak bisa ada disamping kamu sekarang, pikiran sama hati aku tetep sama kamu kok.',
     'di umur kamu yang ke-20 ini, doa aku ya sederhana aja, semoga kamu sehat terus ya. sehat badannya, sehat hatinya, sehat pikirannya juga. soalnya sebanyak apapun hal yang lagi kamu kejar nanti, kamu tetep yang paling penting buat aku.',
     'sekarang kamu udah kepala dua, kedepannya pasti bakal makin banyak cobaan juga kan. tapi tetep semangat ya, kamu sebenernya lebih kuat dari yang kamu kira, dan kamu juga gak sendirian kok, ada aku yang selalu ada buat kamu.',
     'trus ya sedikit becanda nih, kalo egonya bisa diturunin dikit ya ndeng 😆 aku juga bakal belajar buat kayak gitu kok, biar kita sama-sama makin dewasa, sama-sama belajar, jalanin semuanya bareng-bareng.',
-    'makasih ya udah jadi bagian dari hidup aku, dari yang awalnya ketemu di desa kecil itu sampe sekarang.',
-    'I love you, sayangkuuu 💖',
+    'buat Anisa Alfiyah, satu-satunya yang aku suka dan aku cintai, makasih ya udah jadi bagian dari hidup aku dari yang awalnya ketemu di desa kecil itu sampe kita jadian di 6 Oktober 2026 dan sampe sekarang. aku sayang sama kamuu, temenin aku bertumbuh yaa.',
+    'i love youu, sayangkuuu 💖',
   ],
   letterSignOff: '— pacar gondrongmu',
   scene5Message: 'Ini bunga virtual dari aku, sayang. Yang asli udah dari ibuk tadi.',
